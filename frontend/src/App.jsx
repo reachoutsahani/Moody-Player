@@ -3,7 +3,7 @@ import * as faceapi from "face-api.js";
 import axios from "axios";
 import "./App.css";
 
-const BACKEND_URL = "http://localhost:3000";
+const BACKEND_URL = "https://moody-player-1-k6r3.onrender.com";
 
 function App() {
   const videoRef = useRef(null);
