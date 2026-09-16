@@ -1,46 +1,65 @@
 const express = require("express");
 const multer = require("multer");
-const axios = require("axios");
+const uploadFile = require("../service/storage.service");
+const songModel = require("../models/song.model");
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-});
-
-router.post("/songs", upload.single("audio"), async (req, res) => {
+/* =========================
+   CREATE SONG
+========================= */
+router.post("/", upload.single("audio"), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ message: "Audio file required" });
+      return res.status(400).json({ message: "Audio file is required" });
     }
 
-    const base64File = req.file.buffer.toString("base64");
+    const fileData = await uploadFile(req.file);
 
-    const response = await axios.post(
-      "https://upload.imagekit.io/api/v1/files/upload",
-      {
-        file: `data:${req.file.mimetype};base64,${base64File}`,
-        fileName: req.file.originalname,
-        folder: "moodyplayer",
-      },
-      {
-        auth: {
-          username: process.env.IMAGEKIT_PRIVATE_KEY,
-          password: "",
-        },
-      }
-    );
+    const song = await songModel.create({
+      title: req.body.title,
+      artist: req.body.artist,
+      audio: fileData.url,
+      mood: req.body.mood.toLowerCase(), // 🔥 force lowercase
+    });
 
-    return res.status(201).json({
-      message: "Upload successful ✅",
-      url: response.data.url,
+    res.status(201).json({
+      message: "Song created successfully",
+      song,
     });
 
   } catch (error) {
-    console.error("UPLOAD ERROR:", error.response?.data || error.message);
-    return res.status(500).json({
-      error: error.response?.data || "Upload failed",
+    console.error("Create Song Error:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+/* =========================
+   GET SONGS (CASE INSENSITIVE)
+========================= */
+router.get("/", async (req, res) => {
+  try {
+    const { mood } = req.query;
+
+    console.log("Incoming mood:", mood);
+
+    const songs = mood
+      ? await songModel.find({
+          mood: { $regex: new RegExp(`^${mood}$`, "i") }
+        })
+      : await songModel.find();
+
+    console.log("Found songs:", songs);
+
+    res.status(200).json({
+      message: "Songs fetched successfully",
+      songs
     });
+
+  } catch (error) {
+    console.error("Get Songs Error:", error);
+    res.status(500).json({ message: error.message });
   }
 });
 

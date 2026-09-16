@@ -1,30 +1,14 @@
-const ImageKit = require("@imagekit/nodejs");
+const imagekit = require("../config/imagekit");
 
-const imagekit = new ImageKit({
-  publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
-  privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
-  urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
-});
+const uploadFile = async (file) => {
+  if (!file) throw new Error("No file provided");
 
-function uploadFile(file) {
-  return new Promise((resolve, reject) => {
-
-    imagekit.upload(
-      {
-        file: file.buffer,
-        fileName: file.originalname,
-        folder: "moodyplayer"
-      },
-      (error, result) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(result);
-        }
-      }
-    );
-
+  const result = await imagekit.upload({
+    file: file.buffer,
+    fileName: file.originalname,
   });
-}
 
-module.exports = { uploadFile };
+  return result;
+};
+
+module.exports = uploadFile;
